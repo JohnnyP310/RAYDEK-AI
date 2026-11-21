@@ -13,7 +13,6 @@ config_version=5
 config/name="RAYDEK-AI"
 run/main_scene="uid://mtua1mgmsr3t"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
 
 [autoload]
 
@@ -42,4 +41,5 @@ renderer/rendering_method.mobile="gl_compatibility"
 [xr]
 
 openxr/enabled=true
+openxr/default_action_map="res://resources/configurations/xr/openxr_action_map.tres"
 shaders/enabled=true

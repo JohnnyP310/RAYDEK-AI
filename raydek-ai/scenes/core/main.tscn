@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://mtua1mgmsr3t"]
 
-[ext_resource type="Script" uid="uid://cf6tf7pxw08vv" path="res://main.gd" id="1_0xm2m"]
-[ext_resource type="PackedScene" uid="uid://begr4yoenfphd" path="res://xr_origin.tscn" id="2_h2yge"]
+[ext_resource type="Script" uid="uid://cf6tf7pxw08vv" path="res://scripts/core/main.gd" id="1_i4cec"]
+[ext_resource type="PackedScene" uid="uid://begr4yoenfphd" path="res://scenes/xr/xr_origin.tscn" id="2_2dmjg"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8w0r3"]
 size = Vector3(5, 0.1, 5)
@@ -10,7 +10,7 @@ size = Vector3(5, 0.1, 5)
 size = Vector3(5, 0.1, 5)
 
 [node name="main" type="Node3D" unique_id=1516920329]
-script = ExtResource("1_0xm2m")
+script = ExtResource("1_i4cec")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=562418315]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
@@ -21,4 +21,4 @@ shape = SubResource("BoxShape3D_8w0r3")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D/CollisionShape3D" unique_id=612656646]
 mesh = SubResource("BoxMesh_h4t55")
 
-[node name="XROrigin3D" parent="." unique_id=1935294665 instance=ExtResource("2_h2yge")]
+[node name="XROrigin3D" parent="." unique_id=1935294665 instance=ExtResource("2_2dmjg")]

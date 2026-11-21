@@ -16,4 +16,4 @@ tracker = &"left_hand"
 tracker = &"right_hand"
 
 [node name="RightHand" parent="Righthand" unique_id=368155737 instance=ExtResource("2_rturn")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23067592, -0.02149418, -0.013385862)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.008367494, -0.012325369, -0.0011854768)
