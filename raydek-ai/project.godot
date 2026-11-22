@@ -42,4 +42,5 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 openxr/enabled=true
 openxr/default_action_map="res://resources/configurations/xr/openxr_action_map.tres"
+openxr/environment_blend_mode=0
 shaders/enabled=true
