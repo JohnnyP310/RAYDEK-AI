@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cf6tf7pxw08vv" path="res://scripts/core/main.gd" id="1_i4cec"]
 [ext_resource type="PackedScene" uid="uid://begr4yoenfphd" path="res://scenes/xr/xr_origin.tscn" id="2_2dmjg"]
+[ext_resource type="PackedScene" uid="uid://clerovmpikvdk" path="res://scenes/markers/person_marker.tscn" id="3_2dmjg"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8w0r3"]
 size = Vector3(5, 0.1, 5)
@@ -35,3 +36,6 @@ shadow_enabled = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2133967635]
 environment = SubResource("Environment_8w0r3")
+
+[node name="PersonMarker" parent="." unique_id=1267772429 instance=ExtResource("3_2dmjg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -2)

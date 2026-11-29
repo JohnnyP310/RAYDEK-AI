@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://clerovmpikvdk"]
+
+[ext_resource type="Script" uid="uid://bo8jjnprl5id4" path="res://scripts/markers/person_marker.gd" id="1_laanu"]
+
+[node name="PersonMarker" type="Node3D" unique_id=1267772429]
+script = ExtResource("1_laanu")
