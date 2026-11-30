@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cpugffk75juxj"]
+
+[ext_resource type="Script" uid="uid://b8o2q4prwk52y" path="res://scripts/markers/sensor_node.gd" id="1_2sdi3"]
+
+[node name="SensorNode" type="Node3D" unique_id=1452095045]
+script = ExtResource("1_2sdi3")

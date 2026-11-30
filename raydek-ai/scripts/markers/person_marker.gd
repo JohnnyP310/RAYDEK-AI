@@ -1,97 +1,45 @@
 extends Node3D
 
-var hologram_material: StandardMaterial3D
+@export var radio: float = 0.4
+@export var grosor: float = 0.01
+@export var color: Color = Color(1.0, 0.2, 0.2, 0.7)
+@export var pulsar: bool = true
 
+var _disco: MeshInstance3D
+var _material: StandardMaterial3D
 
-func _ready():
-	create_hologram_material()
-	create_human()
+func _ready() -> void:
+	_crear_disco()
+	if pulsar:
+		_iniciar_pulso()
 
+func _crear_disco() -> void:
+	var malla := CylinderMesh.new()
+	malla.top_radius = radio
+	malla.bottom_radius = radio
+	malla.height = grosor
+	malla.radial_segments = 48
 
-func create_hologram_material():
-	hologram_material = StandardMaterial3D.new()
+	_material = StandardMaterial3D.new()
+	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_material.albedo_color = color
 
-	hologram_material.albedo_color = Color(0.05, 0.85, 1.0, 0.55)
-
-	hologram_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-	hologram_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_disco = MeshInstance3D.new()
+	_disco.name = "Disco"
+	_disco.mesh = malla
+	_disco.material_override = _material
 	
-	hologram_material.emission_enabled = true
-	hologram_material.emission = Color(0.0, 0.8, 1.0)
-	hologram_material.emission_energy_multiplier = 2.0
+	_disco.position.y = grosor / 2.0
+	add_child(_disco)
 
 
-func create_capsule(part_name: String, radius: float, height: float,
-		pos: Vector3, rot: Vector3 = Vector3.ZERO):
+func _iniciar_pulso() -> void:
+	var tween := create_tween().set_loops()
+	tween.tween_property(_disco, "scale", Vector3(1.2, 1.0, 1.2), 0.6)
+	tween.tween_property(_disco, "scale", Vector3.ONE, 0.6)
 
-	var mesh_instance = MeshInstance3D.new()
-	var capsule = CapsuleMesh.new()
-
-	capsule.radius = radius
-	capsule.height = height
-
-	mesh_instance.name = part_name
-	mesh_instance.mesh = capsule
-	mesh_instance.material_override = hologram_material
-
-	mesh_instance.position = pos
-	mesh_instance.rotation_degrees = rot
-
-	add_child(mesh_instance)
-
-
-func create_head():
-	var head = MeshInstance3D.new()
-	var sphere = SphereMesh.new()
-
-	sphere.radius = 0.18
-	sphere.height = 0.36
-
-	head.name = "Head"
-	head.mesh = sphere
-	head.material_override = hologram_material
-	head.position = Vector3(0, 1.78, 0)
-
-	add_child(head)
-
-
-func create_human():
-	create_head()
-
-	create_capsule(
-		"Torso",
-		0.22,
-		0.85,
-		Vector3(0, 1.15, 0)
-	)
-
-	create_capsule(
-		"LeftArm",
-		0.09,
-		0.72,
-		Vector3(-0.43, 1.35, 0),
-		Vector3(0, 0, 90)
-	)
-
-	create_capsule(
-		"RightArm",
-		0.09,
-		0.72,
-		Vector3(0.43, 1.35, 0),
-		Vector3(0, 0, 90)
-	)
-
-	create_capsule(
-		"LeftLeg",
-		0.12,
-		0.85,
-		Vector3(-0.14, 0.43, 0)
-	)
-
-	create_capsule(
-		"RightLeg",
-		0.12,
-		0.85,
-		Vector3(0.14, 0.43, 0)
-	)
+func set_color(nuevo_color: Color) -> void:
+	color = nuevo_color
+	if _material:
+		_material.albedo_color = nuevo_color
