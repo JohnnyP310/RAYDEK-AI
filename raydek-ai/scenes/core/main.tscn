@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://begr4yoenfphd" path="res://scenes/xr/xr_origin.tscn" id="2_2dmjg"]
 [ext_resource type="PackedScene" uid="uid://clerovmpikvdk" path="res://scenes/markers/person_marker.tscn" id="3_2dmjg"]
 [ext_resource type="PackedScene" uid="uid://cpugffk75juxj" path="res://scenes/markers/sensor_node.tscn" id="4_b6u03"]
+[ext_resource type="Script" uid="uid://uyjwkrul5w2q" path="res://scripts/network/server_client.gd" id="5_srvcl"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8w0r3"]
 size = Vector3(5, 0.1, 5)
@@ -43,3 +44,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="SensorNode" parent="." unique_id=1452095045 instance=ExtResource("4_b6u03")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
+
+[node name="ServerClient" type="Node" parent="." unique_id=1351879305]
+script = ExtResource("5_srvcl")
