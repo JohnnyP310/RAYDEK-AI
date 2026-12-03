@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://clerovmpikvdk" path="res://scenes/markers/person_marker.tscn" id="3_2dmjg"]
 [ext_resource type="PackedScene" uid="uid://cpugffk75juxj" path="res://scenes/markers/sensor_node.tscn" id="4_b6u03"]
 [ext_resource type="Script" uid="uid://uyjwkrul5w2q" path="res://scripts/network/server_client.gd" id="5_srvcl"]
+[ext_resource type="PackedScene" uid="uid://clujaf3u776a3" path="res://addons/godot-xr-tools/objects/viewport_2d_in_3d.tscn" id="6_vp2d"]
+[ext_resource type="PackedScene" uid="uid://cp3a5amrt7mf7" path="res://scenes/ui/calibration_menu.tscn" id="7_calmenu"]
+[ext_resource type="Script" uid="uid://ckqkg6qc3qq0s" path="res://scripts/ui/follow_view.gd" id="8_follow"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8w0r3"]
 size = Vector3(5, 0.1, 5)
@@ -17,6 +20,13 @@ background_mode = 1
 background_color = Color(0, 0, 0, 0)
 ambient_light_source = 2
 ambient_light_color = Color(0.5, 0.5, 0.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_calpanel"]
+render_priority = 10
+transparency = 1
+cull_mode = 2
+no_depth_test = true
+shading_mode = 0
 
 [node name="main" type="Node3D" unique_id=1516920329]
 script = ExtResource("1_i4cec")
@@ -47,3 +57,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
 
 [node name="ServerClient" type="Node" parent="." unique_id=1351879305]
 script = ExtResource("5_srvcl")
+
+[node name="CalibrationPanel" parent="." unique_id=271893417 instance=ExtResource("6_vp2d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1.5)
+screen_size = Vector2(1.2, 0.8)
+scene = ExtResource("7_calmenu")
+viewport_size = Vector2(600, 400)
+material = SubResource("StandardMaterial3D_calpanel")
+transparent = 1
+unshaded = true
+scene_properties_keys = PackedStringArray("calibration_menu.gd")
+
+[node name="CalibrationPanelFollower" type="Node" parent="." unique_id=298481221 node_paths=PackedStringArray("target")]
+script = ExtResource("8_follow")
+target = NodePath("../CalibrationPanel")
