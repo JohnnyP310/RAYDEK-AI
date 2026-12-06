@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://cf6tf7pxw08vv" path="res://scripts/core/main.gd" id="1_i4cec"]
 [ext_resource type="PackedScene" uid="uid://begr4yoenfphd" path="res://scenes/xr/xr_origin.tscn" id="2_2dmjg"]
 [ext_resource type="PackedScene" uid="uid://clerovmpikvdk" path="res://scenes/markers/person_marker.tscn" id="3_2dmjg"]
-[ext_resource type="PackedScene" uid="uid://cpugffk75juxj" path="res://scenes/markers/sensor_node.tscn" id="4_b6u03"]
 [ext_resource type="Script" uid="uid://uyjwkrul5w2q" path="res://scripts/network/server_client.gd" id="5_srvcl"]
 [ext_resource type="PackedScene" uid="uid://clujaf3u776a3" path="res://addons/godot-xr-tools/objects/viewport_2d_in_3d.tscn" id="6_vp2d"]
 [ext_resource type="PackedScene" uid="uid://cp3a5amrt7mf7" path="res://scenes/ui/calibration_menu.tscn" id="7_calmenu"]
@@ -52,8 +51,7 @@ environment = SubResource("Environment_8w0r3")
 [node name="PersonMarker" parent="." unique_id=1267772429 instance=ExtResource("3_2dmjg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
-[node name="SensorNode" parent="." unique_id=1452095045 instance=ExtResource("4_b6u03")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
+[node name="SensorNodes" type="Node3D" parent="." unique_id=874302516]
 
 [node name="ServerClient" type="Node" parent="." unique_id=1351879305]
 script = ExtResource("5_srvcl")

@@ -3,24 +3,32 @@ extends Node
 ## y recibe los mensajes de detección (por ahora datos simulados).
 ##
 ## Solo se encarga de la comunicación: recibe el JSON, lo valida y emite
-## señales. No mueve marcadores ni convierte coordenadas; eso lo hará
-## otro componente cuando se defina el sistema de coordenadas.
+## señales. No mueve marcadores ni convierte coordenadas; eso lo hace
+## main.gd.
 ##
-## Formato actual del servidor (main.py, ruta /ws, 1 mensaje por segundo):
-## {
-##   "t_ms": 1733000000000,
-##   "presence": true,
-##   "prob": 0.91,
-##   "zone": "B2",
-##   "position": {"x": 1.4, "y": 2.2, "z": 0.0},
-##   "confidence": 0.7
-## }
+## Mensajes del servidor (Servidor_WebSockets de Jason, rama calibracion-ws,
+## ruta /ws). Todos llevan un campo "type":
+##
+##   person_position     servidor -> app  (1 por segundo, datos simulados)
+##     {"type": "person_position", "t_ms": 1733000000000, "presence": true,
+##      "prob": 0.91, "zone": "B2", "position": {"x": 1.4, "y": 2.2, "z": 0.0},
+##      "confidence": 0.7}
+##
+##   calibration_request app -> servidor  (ver send_calibration_request)
+##     {"type": "calibration_request"}
+##
+##   calibration_nodes   servidor -> app  (respuesta a calibration_request)
+##     {"type": "calibration_nodes", "nodes": [{"id": 1, "x": 0.0, "y": 0.0, "z": 0.0}, ...]}
+##     Por ahora el servidor envía 5 posiciones FALSAS de prueba.
 
 ## Se emite con cada mensaje válido (diccionario completo del servidor).
 signal data_received(data: Dictionary)
-## Se emite cuando el mensaje trae una posición válida.
+## Se emite cuando llega un "person_position" con una posición válida.
 ## Valores tal cual los envía el servidor (x, y, z), SIN convertir a ejes de Godot.
 signal position_received(position: Vector3)
+## Se emite al recibir un "calibration_nodes" válido. Cada elemento del array es
+## {"id": int, "position": Vector3}, con x, y, z tal cual los envía el servidor.
+signal calibration_nodes_received(nodes: Array)
 signal connected
 signal disconnected
 
@@ -70,6 +78,24 @@ func _exit_tree() -> void:
 	_socket.close()
 
 
+func is_server_connected() -> bool:
+	return _socket.get_ready_state() == WebSocketPeer.STATE_OPEN
+
+
+## Envía {"type": "calibration_request"} al servidor. Devuelve false si no hay
+## conexión abierta o el envío falla (en ese caso no se envió nada).
+func send_calibration_request() -> bool:
+	if not is_server_connected():
+		push_warning("[ServerClient] No se puede pedir la calibración: sin conexión con el servidor")
+		return false
+	var error := _socket.send_text(JSON.stringify({"type": "calibration_request"}))
+	if error != OK:
+		push_warning("[ServerClient] Error %d al enviar la petición de calibración" % error)
+		return false
+	print("[ServerClient] Petición de calibración enviada")
+	return true
+
+
 func _connect_to_server() -> void:
 	_reconnect_timer = reconnect_delay
 	var error := _socket.connect_to_url(server_url)
@@ -87,6 +113,16 @@ func _handle_message(text: String) -> void:
 	last_data = data
 	data_received.emit(data)
 
+	match data.get("type"):
+		"person_position":
+			_handle_person_position(data, text)
+		"calibration_nodes":
+			_handle_calibration_nodes(data, text)
+		_:
+			push_warning("[ServerClient] Mensaje con 'type' desconocido: " + text)
+
+
+func _handle_person_position(data: Dictionary, text: String) -> void:
 	var position: Variant = _parse_position(data.get("position"))
 	if position == null:
 		push_warning("[ServerClient] Mensaje sin 'position' válida: " + text)
@@ -96,6 +132,25 @@ func _handle_message(text: String) -> void:
 	if debug_print:
 		print("[ServerClient] Posición recibida: x=%.2f y=%.2f z=%.2f" % [position.x, position.y, position.z])
 	position_received.emit(position)
+
+
+func _handle_calibration_nodes(data: Dictionary, text: String) -> void:
+	var raw_nodes: Variant = data.get("nodes")
+	if typeof(raw_nodes) != TYPE_ARRAY or (raw_nodes as Array).is_empty():
+		push_warning("[ServerClient] Calibración sin lista 'nodes' válida: " + text)
+		return
+
+	var nodes: Array = []
+	for raw_node: Variant in raw_nodes:
+		var position: Variant = _parse_position(raw_node)
+		var id: Variant = (raw_node as Dictionary).get("id") if typeof(raw_node) == TYPE_DICTIONARY else null
+		if position == null or (typeof(id) != TYPE_INT and typeof(id) != TYPE_FLOAT):
+			push_warning("[ServerClient] Calibración con un nodo inválido: " + text)
+			return
+		nodes.append({"id": int(id), "position": position})
+
+	print("[ServerClient] Calibración recibida: %d nodos" % nodes.size())
+	calibration_nodes_received.emit(nodes)
 
 
 ## Devuelve un Vector3 con x, y, z del servidor, o null si faltan datos.
