@@ -371,40 +371,51 @@ Evita bloquear el hilo principal de renderizado VR con operaciones innecesariame
 
 ## 8. Sistema de coordenadas y posicionamiento espacial
 
-**ESTADO ACTUAL: PENDIENTE DE DEFINICIÓN.**
-
-El sistema de coordenadas que utilizará el servidor y su correspondencia con el espacio real todavía no están definidos.
+**ESTADO ACTUAL: SISTEMA DE EJES DEFINIDO.** La alineación con el espacio físico de Meta Quest 2 se hace con el asistente de calibración de la app (ver 8.2 y sus limitaciones en 8.4).
 
 Este es un aspecto crítico para el correcto posicionamiento de los marcadores.
 
-### 8.1. Restricciones actuales
+### 8.1. Sistema de ejes del equipo
 
-No debes asumir:
+El equipo ha definido el siguiente sistema de referencia:
 
-- Qué punto representa el origen.
-- Qué orientación tienen los ejes.
-- Qué eje representa la altura.
-- Qué unidades utiliza el servidor.
-- Si las coordenadas son absolutas o relativas.
-- Si las coordenadas corresponden directamente al sistema de referencia de Godot.
-- Cómo se relacionan las coordenadas del servidor con el espacio físico observado por Meta Quest 2.
+| Elemento | Definición |
+|---|---|
+| Origen | Piso, justo debajo del nodo 1 |
+| Eje X | Del nodo 1 hacia el nodo 2 |
+| Eje Y | Hacia adentro del pentágono |
+| Eje Z | Hacia arriba (altura) |
+| Unidades | Metros |
+| Numeración de nodos | Sentido antihorario visto desde arriba |
 
-No implementes conversiones definitivas basadas en suposiciones.
+Todas las coordenadas que el servidor envía a la app (posiciones de los nodos en `calibration_nodes` y posición de la persona en `person_position`) están en este sistema.
 
-### 8.2. Información necesaria antes de implementar
+Los 5 nodos forman un pentágono regular de unos 3,53 m por lado, todos a altura z = 0. Las coordenadas exactas las define el servidor; la app no debe escribirlas a mano.
 
-Antes de desarrollar el posicionamiento espacial definitivo, deben establecerse:
+### 8.2. Conversión a los ejes de Godot
 
-1. Sistema de referencia utilizado por el servidor.
-2. Punto de origen.
-3. Orientación de los ejes.
-4. Unidades de medida.
-5. Relación entre las coordenadas del servidor y el espacio real.
-6. Mecanismo de alineación o calibración con Meta Quest 2.
+En Godot el eje Y es la altura, por lo que las coordenadas del servidor deben convertirse antes de usarse. `server_client.gd` entrega los valores tal cual los envía el servidor; la conversión se hace en `raydek-ai/scripts/core/main.gd` con la transformación `_server_to_godot`, que se obtiene en la calibración:
 
-Si alguno de estos elementos no está definido, informa al desarrollador y solicita la información necesaria.
+1. "Párate sobre el Nodo 1" → "Siguiente": el punto del suelo bajo el visor pasa a ser el origen (0, 0, 0).
+2. "Mira hacia el Nodo 2" → "Calibrar": la dirección horizontal de la vista pasa a ser el eje X.
+3. Z del equipo → +Y de Godot (arriba); Y del equipo → arriba × X (a la izquierda de la vista).
 
-### 8.3. Implementación provisional
+Es una rotación más una traslación (sin reflejo), así que se conserva el sentido antihorario de los nodos. La misma transformación se usa para los nodos (`_place_sensor_nodes`) y para la persona (`_on_position_received`).
+
+### 8.3. Restricciones
+
+- No cambies el sistema de ejes del equipo; si parece necesario, consúltalo con el desarrollador.
+- No inventes coordenadas de nodos ni posiciones; usa las que envía el servidor.
+- Ten en cuenta que el sistema del equipo es dextrógiro (X × Y = Z) y Godot también lo es: una conversión que solo intercambie y y z refleja la escena (el orden antihorario de los nodos pasa a verse horario).
+
+### 8.4. Limitaciones de la calibración actual
+
+- El origen se toma de la posición del visor (la cabeza), no de los pies; si el usuario se inclina, el Nodo 1 se desplaza un poco.
+- El suelo se toma como la altura de `XROrigin3D`; depende de que el espacio de referencia de OpenXR esté a nivel del suelo.
+- La precisión del eje X depende de lo bien que el usuario mire hacia el Nodo 2.
+- La calibración no se guarda entre sesiones.
+
+### 8.5. Implementación provisional
 
 Si se necesita desarrollar o probar el sistema de marcadores antes de definir las coordenadas definitivas, puedes utilizar posiciones de prueba claramente identificadas.
 
@@ -564,7 +575,7 @@ NO DEBES:
 10. Realizar modificaciones grandes cuando una solución pequeña sea suficiente.
 11. Modificar archivos generados de Android o cachés del editor innecesariamente.
 12. Afirmar que una funcionalidad funciona sin haberla probado.
-13. Inventar o asumir el sistema de coordenadas definitivo.
+13. Cambiar el sistema de ejes del equipo (sección 8.1) o asumir cómo se alinea con el espacio físico de Meta Quest 2.
 14. Acoplar innecesariamente toda la aplicación al protocolo WebSocket.
 15. Modificar configuraciones delicadas sin explicar sus consecuencias.
 

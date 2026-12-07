@@ -19,7 +19,8 @@ extends Node
 ##
 ##   calibration_nodes   servidor -> app  (respuesta a calibration_request)
 ##     {"type": "calibration_nodes", "nodes": [{"id": 1, "x": 0.0, "y": 0.0, "z": 0.0}, ...]}
-##     Por ahora el servidor envía 5 posiciones FALSAS de prueba.
+##     El servidor envía las 5 posiciones reales (pentágono, en metros, z = 0).
+##     main.gd las convierte a ejes de Godot (intercambia y y z).
 
 ## Se emite con cada mensaje válido (diccionario completo del servidor).
 signal data_received(data: Dictionary)

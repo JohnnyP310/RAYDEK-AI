@@ -2,11 +2,15 @@ extends Control
 ## Menú inicial y asistente de calibración de RAYDEK-AI.
 ##
 ## Solo se encarga de la interfaz: muestra los pasos al usuario y avisa
-## con una señal cuando pulsa "Calibrar". No habla con el servidor ni
+## con señales cuando confirma el Nodo 1 y cuando pulsa "Calibrar". No habla con el servidor ni
 ## controla los marcadores; eso lo coordina main.gd, que también le indica
 ## cuándo mostrar la espera (show_waiting) o un error (show_error).
 
-## Se emite cuando el usuario pulsa "Calibrar" en el último paso.
+## Se emite cuando el usuario pulsa "Siguiente" estando sobre el Nodo 1.
+## main.gd guarda en ese momento la posición del visor.
+signal node_1_confirmed
+## Se emite cuando el usuario pulsa "Calibrar" mirando hacia el Nodo 2.
+## main.gd guarda en ese momento la dirección de la vista.
 signal calibration_requested
 
 enum Step {
@@ -66,6 +70,7 @@ func _on_action_button_pressed() -> void:
 		Step.START:
 			_show_step(Step.STAND_ON_NODE_1)
 		Step.STAND_ON_NODE_1:
+			node_1_confirmed.emit()
 			_show_step(Step.FACE_NODE_2)
 		Step.FACE_NODE_2:
 			calibration_requested.emit()

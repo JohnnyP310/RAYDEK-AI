@@ -20,7 +20,21 @@ var _waiting_calibration: bool = false
 ## sobre una petición más nueva.
 var _calibration_attempt: int = 0
 
+## Posición del Nodo 1 en Godot: el suelo bajo el visor cuando el usuario
+## pulsó "Siguiente" en el paso "Párate sobre el Nodo 1".
+var _node_1_floor_position: Vector3 = Vector3.ZERO
+var _has_node_1_position: bool = false
+## Transformación calculada al pulsar "Calibrar"; se aplica cuando llega la
+## respuesta del servidor.
+var _pending_server_to_godot: Transform3D = Transform3D.IDENTITY
+## Convierte una posición del sistema del equipo (metros; X del Nodo 1 al
+## Nodo 2, Y hacia adentro del pentágono, Z arriba) a coordenadas de Godot.
+var _server_to_godot: Transform3D = Transform3D.IDENTITY
+
 @onready var server_client: Node = $ServerClient
+@onready var xr_origin: XROrigin3D = $XROrigin3D
+## Cámara del visor: su posición y orientación se usan para calibrar.
+@onready var xr_camera: XRCamera3D = $XROrigin3D/XRCamera3D
 @onready var person_marker: Node3D = $PersonMarker
 ## Aquí se crean los SensorNode recibidos en la calibración.
 @onready var sensor_nodes: Node3D = $SensorNodes
@@ -78,12 +92,32 @@ func _setup_calibration_menu(xr_active: bool) -> void:
 		push_error("[main] No se encontró el menú de calibración")
 		return
 	_calibration_menu = menu
+	menu.node_1_confirmed.connect(_on_node_1_confirmed)
 	menu.calibration_requested.connect(_on_calibration_requested)
 
 
-## El usuario pulsó "Calibrar": se pide al servidor la posición de los nodos.
-## La calibración termina en _on_calibration_nodes_received.
+## Paso "Párate sobre el Nodo 1" → "Siguiente": el punto del suelo justo
+## debajo del visor pasa a ser el origen (0, 0, 0) del sistema del equipo.
+func _on_node_1_confirmed() -> void:
+	var head := xr_camera.global_position
+	_node_1_floor_position = Vector3(head.x, xr_origin.global_position.y, head.z)
+	_has_node_1_position = true
+	print("[main] Nodo 1 guardado en ", _node_1_floor_position)
+
+
+## Paso "Mira hacia el Nodo 2" → "Calibrar": la dirección horizontal de la
+## vista pasa a ser el eje X del equipo. Después se pide al servidor la
+## posición de los nodos; la calibración termina en _on_calibration_nodes_received.
 func _on_calibration_requested() -> void:
+	if not _has_node_1_position:
+		push_warning("[main] Se pidió calibrar sin haber guardado el Nodo 1")
+		_calibration_menu.show_error("Falta guardar la posición del Nodo 1")
+		return
+
+	_pending_server_to_godot = _build_server_to_godot(
+		_node_1_floor_position, _horizontal_view_direction())
+	print("[main] Eje X (hacia el Nodo 2) guardado: ", _pending_server_to_godot.basis.x)
+
 	if not server_client.send_calibration_request():
 		_calibration_menu.show_error("Sin conexión con el servidor")
 		return
@@ -108,6 +142,7 @@ func _on_calibration_nodes_received(nodes: Array) -> void:
 		return
 	_waiting_calibration = false
 
+	_server_to_godot = _pending_server_to_godot
 	_place_sensor_nodes(nodes)
 
 	_is_calibrated = true
@@ -127,24 +162,41 @@ func _place_sensor_nodes(nodes: Array) -> void:
 		var sensor: Node3D = SENSOR_NODE_SCENE.instantiate()
 		sensor.name = "SensorNode%d" % node_data["id"]
 		sensor.etiqueta = "Nodo %d" % node_data["id"]
-		sensor.position = _calibration_to_godot(node_data["position"])
 		sensor_nodes.add_child(sensor)
-		print("[main] %s colocado en %s" % [sensor.name, sensor.position])
+		sensor.global_position = _server_to_godot * (node_data["position"] as Vector3)
+		print("[main] %s colocado en %s" % [sensor.name, sensor.global_position])
 
 
-## Conversión PROVISIONAL de las posiciones de los nodos de calibración.
-## Las posiciones falsas actuales ya vienen en ejes de Godot (y = altura),
-## así que se usan tal cual. Cambiar cuando se defina el sistema de coordenadas.
-func _calibration_to_godot(server_position: Vector3) -> Vector3:
-	return server_position
+## Dirección horizontal (sin inclinación) hacia la que mira el visor.
+func _horizontal_view_direction() -> Vector3:
+	var view := xr_camera.global_basis
+	var forward := -view.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		# Mirando justo arriba o abajo: la parte de arriba de la cámara
+		# indica hacia dónde está orientada la cabeza.
+		forward = view.y if view.z.y > 0.0 else -view.y
+		forward.y = 0.0
+	return forward.normalized()
 
 
-## Mueve el marcador a la posición recibida del servidor (solo tras calibrar).
-## Conversión PROVISIONAL: se intercambian y y z, porque en el servidor la altura
-## es z y en Godot es y. Cambiar cuando se defina el sistema de coordenadas.
+## Transformación del sistema del equipo a Godot.
+##   X del equipo (Nodo 1 → Nodo 2)       → dirección de la vista (horizontal)
+##   Z del equipo (arriba)                → arriba en Godot (+Y)
+##   Y del equipo (hacia adentro)         → arriba × X, a la izquierda de la vista
+## Así se conserva el sentido antihorario de los nodos vistos desde arriba,
+## y el origen (0, 0, 0) cae en el suelo sobre el Nodo 1.
+func _build_server_to_godot(origin: Vector3, x_axis: Vector3) -> Transform3D:
+	var z_axis := Vector3.UP
+	var y_axis := z_axis.cross(x_axis)
+	return Transform3D(Basis(x_axis, y_axis, z_axis), origin)
+
+
+## Mueve el marcador a la posición recibida del servidor (solo tras calibrar),
+## convertida con la misma transformación que los nodos.
 func _on_position_received(server_position: Vector3) -> void:
 	if not _is_calibrated:
 		return
-	person_marker.position = Vector3(server_position.x, server_position.z, server_position.y)
+	person_marker.global_position = _server_to_godot * server_position
 	person_marker.visible = true
 	print("[main] PersonMarker movido a ", person_marker.position)
