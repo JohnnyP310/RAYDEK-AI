@@ -39,6 +39,14 @@ var _server_to_godot: Transform3D = Transform3D.IDENTITY
 ## Aquí se crean los SensorNode recibidos en la calibración.
 @onready var sensor_nodes: Node3D = $SensorNodes
 @onready var calibration_panel: XRToolsViewport2DIn3D = $CalibrationPanel
+## TEMPORAL: panel inicial para escribir la IP del servidor.
+@onready var server_ip_panel: XRToolsViewport2DIn3D = $ServerIpPanel
+
+## Segundos que se espera la conexión antes de avisar en el panel de IP.
+const SERVER_CONNECT_TIMEOUT := 5.0
+var _server_ip_menu_container: Node
+var _server_ip_menu: Node
+var _server_connect_attempt: int = 0
 
 func _ready() -> void:
 	server_client.position_received.connect(_on_position_received)
@@ -69,6 +77,54 @@ func _ready() -> void:
 		print("OpenXR no iniciado")
 
 	_setup_calibration_menu(xr_Interface != null and xr_Interface.is_initialized())
+	_setup_server_ip_menu(xr_Interface != null and xr_Interface.is_initialized())
+
+
+## TEMPORAL (hasta tener IP fija): primero se pide la IP del servidor. El menú
+## de calibración queda oculto hasta que la conexión se abre.
+func _setup_server_ip_menu(xr_active: bool) -> void:
+	var menu: Node
+	if xr_active:
+		menu = server_ip_panel.get_scene_instance()
+		_server_ip_menu_container = server_ip_panel
+	else:
+		server_ip_panel.visible = false
+		var canvas := CanvasLayer.new()
+		canvas.name = "ServerIpMenuLayer"
+		menu = server_ip_panel.scene.instantiate()
+		canvas.add_child(menu)
+		add_child(canvas)
+		_server_ip_menu_container = canvas
+
+	if menu == null or not menu.has_signal("ip_submitted"):
+		push_error("[main] No se encontró el menú de IP; se muestra la calibración")
+		_server_ip_menu_container.set("visible", false)
+		return
+	_server_ip_menu = menu
+	_calibration_menu_container.set("visible", false)
+	menu.ip_submitted.connect(_on_server_ip_submitted)
+	server_client.connected.connect(_on_server_connected)
+
+
+func _on_server_ip_submitted(ip: String) -> void:
+	server_client.connect_to_ip(ip)
+	_server_ip_menu.show_connecting(ip)
+
+	_server_connect_attempt += 1
+	var attempt := _server_connect_attempt
+	await get_tree().create_timer(SERVER_CONNECT_TIMEOUT).timeout
+	if attempt == _server_connect_attempt and not server_client.is_server_connected() \
+			and _server_ip_menu_container.get("visible"):
+		_server_ip_menu.show_error("No se pudo conectar a %s" % ip)
+
+
+## Al abrirse la conexión se cambia del panel de IP al de calibración.
+func _on_server_connected() -> void:
+	if not _server_ip_menu_container.get("visible"):
+		return
+	_server_ip_menu.on_connected()
+	_server_ip_menu_container.set("visible", false)
+	_calibration_menu_container.set("visible", true)
 
 
 ## En VR el menú se ve en el panel 3D (CalibrationPanel) y se pulsa con el

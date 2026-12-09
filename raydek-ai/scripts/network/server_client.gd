@@ -36,6 +36,9 @@ signal disconnected
 ## Dirección del servidor. En el PC: ws://127.0.0.1:8000/ws
 ## En Meta Quest 2 hay que poner la IP del PC en la red local, p. ej. ws://192.168.1.50:8000/ws
 @export var server_url: String = "ws://127.0.0.1:8000/ws"
+## Si es true se conecta a server_url al iniciar. TEMPORAL: en main.tscn está
+## en false porque la IP se escribe en el panel inicial (connect_to_ip).
+@export var auto_connect: bool = true
 ## Segundos de espera antes de intentar reconectar.
 @export var reconnect_delay: float = 3.0
 ## Imprime en el panel Output cada posición recibida.
@@ -47,13 +50,19 @@ var last_position: Vector3 = Vector3.ZERO
 var _socket := WebSocketPeer.new()
 var _was_open: bool = false
 var _reconnect_timer: float = 0.0
+## false hasta que haya una dirección a la que conectarse.
+var _active: bool = false
 
 
 func _ready() -> void:
-	_connect_to_server()
+	if auto_connect:
+		_active = true
+		_connect_to_server()
 
 
 func _process(delta: float) -> void:
+	if not _active:
+		return
 	_socket.poll()
 
 	match _socket.get_ready_state():
@@ -95,6 +104,17 @@ func send_calibration_request() -> bool:
 		return false
 	print("[ServerClient] Petición de calibración enviada")
 	return true
+
+
+## TEMPORAL (hasta tener IP fija): arma la URL con la IP escrita en el panel
+## inicial y (re)inicia la conexión. Si falla, se sigue reintentando sola.
+func connect_to_ip(ip: String) -> void:
+	server_url = "ws://" + ip + ":8000/ws"
+	_socket.close()
+	_socket = WebSocketPeer.new()
+	_was_open = false
+	_active = true
+	_connect_to_server()
 
 
 func _connect_to_server() -> void:
