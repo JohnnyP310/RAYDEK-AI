@@ -284,10 +284,11 @@ func _build_server_to_godot(origin: Vector3, x_axis: Vector3) -> Transform3D:
 
 ## Mueve el marcador a la posición recibida del servidor (solo tras calibrar),
 ## convertida con la misma transformación que los nodos.
-func _on_position_received(server_position: Vector3) -> void:
+func _on_position_received(server_position: Vector3, probability: float) -> void:
 	if not _is_calibrated:
 		return
 	person_marker.global_position = _server_to_godot * server_position
+	person_marker.set_probabilidad(probability)
 	person_marker.visible = true
 	print("[main] PersonMarker movido a ", person_marker.position)
 

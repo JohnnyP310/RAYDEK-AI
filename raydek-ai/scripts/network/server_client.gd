@@ -27,7 +27,8 @@ extends Node
 signal data_received(data: Dictionary)
 ## Se emite cuando llega un "person_position" con una posición válida.
 ## Valores tal cual los envía el servidor (x, y, z), SIN convertir a ejes de Godot.
-signal position_received(position: Vector3)
+## probability es "prob" (de 0 a 1), o -1 si falta o no es un número.
+signal position_received(position: Vector3, probability: float)
 ## Se emite cuando un "person_position" indica que no hay persona que mostrar:
 ## "presence" es false, o hay presencia pero el servidor no pudo ubicarla
 ## ("position" es null).
@@ -163,7 +164,10 @@ func _handle_person_position(data: Dictionary, text: String) -> void:
 	last_position = position
 	if debug_print:
 		print("[ServerClient] Posición recibida: x=%.2f y=%.2f z=%.2f" % [position.x, position.y, position.z])
-	position_received.emit(position)
+
+	var raw_prob: Variant = data.get("prob")
+	var has_prob: bool = typeof(raw_prob) == TYPE_FLOAT or typeof(raw_prob) == TYPE_INT
+	position_received.emit(position, float(raw_prob) if has_prob else -1.0)
 
 
 func _handle_calibration_nodes(data: Dictionary, text: String) -> void:
