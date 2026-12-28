@@ -399,6 +399,7 @@ En Godot el eje Y es la altura, por lo que las coordenadas del servidor deben co
 1. "Párate sobre el Nodo 1" → "Siguiente": el punto del suelo bajo el visor pasa a ser el origen (0, 0, 0).
 2. "Mira hacia el Nodo 2" → "Calibrar": la dirección horizontal de la vista pasa a ser el eje X.
 3. Z del equipo → +Y de Godot (arriba); Y del equipo → arriba × X (a la izquierda de la vista).
+4. Con los nodos ya visibles, "Confirmar calibración": "Continuar" la acepta (solo entonces se muestra a la persona) y "Recalibrar" quita los nodos y vuelve al paso 1.
 
 Es una rotación más una traslación (sin reflejo), así que se conserva el sentido antihorario de los nodos. La misma transformación se usa para los nodos (`_place_sensor_nodes`) y para la persona (`_on_position_received`).
 

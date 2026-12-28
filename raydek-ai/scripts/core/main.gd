@@ -4,6 +4,10 @@ extends Node3D
 ## nodo que devuelve el servidor en la calibración.
 const SENSOR_NODE_SCENE: PackedScene = preload("res://scenes/markers/sensor_node.tscn")
 
+## Altura (en metros, respecto a los ojos) del panel en "Confirmar
+## calibración": queda por encima de la vista para no tapar los nodos.
+const CONFIRM_PANEL_HEIGHT_OFFSET := 0.5
+
 ## Segundos que se espera la respuesta "calibration_nodes" antes de dar error.
 @export var calibration_timeout: float = 5.0
 
@@ -39,6 +43,10 @@ var _server_to_godot: Transform3D = Transform3D.IDENTITY
 ## Aquí se crean los SensorNode recibidos en la calibración.
 @onready var sensor_nodes: Node3D = $SensorNodes
 @onready var calibration_panel: XRToolsViewport2DIn3D = $CalibrationPanel
+@onready var calibration_panel_follower: Node = $CalibrationPanelFollower
+## Valores normales del panel, para restaurarlos al recalibrar.
+@onready var _panel_height_offset: float = calibration_panel_follower.height_offset
+@onready var _panel_follow_pitch: bool = calibration_panel_follower.follow_pitch
 ## TEMPORAL: panel inicial para escribir la IP del servidor.
 @onready var server_ip_panel: XRToolsViewport2DIn3D = $ServerIpPanel
 
@@ -50,6 +58,7 @@ var _server_connect_attempt: int = 0
 
 func _ready() -> void:
 	server_client.position_received.connect(_on_position_received)
+	server_client.person_lost.connect(_on_person_lost)
 	server_client.calibration_nodes_received.connect(_on_calibration_nodes_received)
 
 	# Durante la calibración no se muestran los marcadores.
@@ -150,6 +159,8 @@ func _setup_calibration_menu(xr_active: bool) -> void:
 	_calibration_menu = menu
 	menu.node_1_confirmed.connect(_on_node_1_confirmed)
 	menu.calibration_requested.connect(_on_calibration_requested)
+	menu.calibration_confirmed.connect(_on_calibration_confirmed)
+	menu.recalibration_requested.connect(_on_recalibration_requested)
 
 
 ## Paso "Párate sobre el Nodo 1" → "Siguiente": el punto del suelo justo
@@ -191,7 +202,7 @@ func _on_calibration_requested() -> void:
 
 
 ## Respuesta del servidor: se crea un SensorNode por cada nodo recibido
-## y se termina la calibración.
+## y se pide al usuario que confirme la calibración.
 func _on_calibration_nodes_received(nodes: Array) -> void:
 	if not _waiting_calibration:
 		print("[main] Calibración recibida sin haberla pedido; se ignora")
@@ -201,18 +212,41 @@ func _on_calibration_nodes_received(nodes: Array) -> void:
 	_server_to_godot = _pending_server_to_godot
 	_place_sensor_nodes(nodes)
 
+	calibration_panel_follower.height_offset = CONFIRM_PANEL_HEIGHT_OFFSET
+	calibration_panel_follower.follow_pitch = false
+	_calibration_menu.show_confirmation()
+	print("[main] %d nodos colocados; falta confirmar la calibración" % nodes.size())
+
+
+## "Continuar": se cierra el menú y ya se puede mostrar a la persona.
+func _on_calibration_confirmed() -> void:
 	_is_calibrated = true
 	_calibration_menu_container.set("visible", false)
-	print("[main] Calibración completada con %d nodos" % nodes.size())
+	print("[main] Calibración confirmada")
 
 
-func _place_sensor_nodes(nodes: Array) -> void:
-	# Si se vuelve a calibrar, se quitan los nodos anteriores.
-	# Se sacan del árbol antes de borrarlos para que los nuevos puedan usar
-	# los mismos nombres (SensorNode1, SensorNode2...).
+## "Recalibrar": se descarta la calibración; el menú vuelve por sí solo al
+## paso "Párate sobre el Nodo 1".
+func _on_recalibration_requested() -> void:
+	_is_calibrated = false
+	_has_node_1_position = false
+	person_marker.visible = false
+	_clear_sensor_nodes()
+	calibration_panel_follower.height_offset = _panel_height_offset
+	calibration_panel_follower.follow_pitch = _panel_follow_pitch
+	print("[main] Se repite la calibración")
+
+
+## Se sacan del árbol antes de borrarlos para que los nuevos puedan usar
+## los mismos nombres (SensorNode1, SensorNode2...).
+func _clear_sensor_nodes() -> void:
 	for old_node in sensor_nodes.get_children():
 		sensor_nodes.remove_child(old_node)
 		old_node.queue_free()
+
+
+func _place_sensor_nodes(nodes: Array) -> void:
+	_clear_sensor_nodes()
 
 	for node_data: Dictionary in nodes:
 		var sensor: Node3D = SENSOR_NODE_SCENE.instantiate()
@@ -256,3 +290,11 @@ func _on_position_received(server_position: Vector3) -> void:
 	person_marker.global_position = _server_to_godot * server_position
 	person_marker.visible = true
 	print("[main] PersonMarker movido a ", person_marker.position)
+
+
+## Sin persona (o sin posición conocida) no se deja el marcador en el último
+## punto. Vuelve a mostrarse con la siguiente posición válida.
+func _on_person_lost() -> void:
+	if person_marker.visible:
+		print("[main] Sin persona: PersonMarker oculto")
+	person_marker.visible = false

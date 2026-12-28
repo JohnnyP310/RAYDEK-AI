@@ -13,6 +13,7 @@ extends Node
 ##     {"type": "person_position", "t_ms": 1733000000000, "presence": true,
 ##      "prob": 0.91, "zone": "B2", "position": {"x": 1.4, "y": 2.2, "z": 0.0},
 ##      "confidence": 0.7}
+##     Sin persona: "presence" es false y "zone", "position" y "confidence" son null.
 ##
 ##   calibration_request app -> servidor  (ver send_calibration_request)
 ##     {"type": "calibration_request"}
@@ -27,6 +28,10 @@ signal data_received(data: Dictionary)
 ## Se emite cuando llega un "person_position" con una posición válida.
 ## Valores tal cual los envía el servidor (x, y, z), SIN convertir a ejes de Godot.
 signal position_received(position: Vector3)
+## Se emite cuando un "person_position" indica que no hay persona que mostrar:
+## "presence" es false, o hay presencia pero el servidor no pudo ubicarla
+## ("position" es null).
+signal person_lost
 ## Se emite al recibir un "calibration_nodes" válido. Cada elemento del array es
 ## {"id": int, "position": Vector3}, con x, y, z tal cual los envía el servidor.
 signal calibration_nodes_received(nodes: Array)
@@ -144,6 +149,12 @@ func _handle_message(text: String) -> void:
 
 
 func _handle_person_position(data: Dictionary, text: String) -> void:
+	var presence: Variant = data.get("presence")
+	var has_null_position: bool = data.has("position") and data["position"] == null
+	if (typeof(presence) == TYPE_BOOL and not presence) or has_null_position:
+		person_lost.emit()
+		return
+
 	var position: Variant = _parse_position(data.get("position"))
 	if position == null:
 		push_warning("[ServerClient] Mensaje sin 'position' válida: " + text)
